@@ -1,0 +1,12 @@
+bob,single,70,2026-03-11
+bob,team,10,2026-03-17
+3mor,team,0,2026-03-17
+Monkey,team,20,2026-03-17
+Kataki,team,40,2026-03-17
+alice,single,50,2026-03-10
+alice,single,20,2026-03-17
+alice,team,20,2026-03-17
+AboDa7m,single,10,2026-03-17
+AboDa7m,team,20,2026-03-17
+diana,team,60,2026-03-12
+charlie,team,90,2026-03-12

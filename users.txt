@@ -1,0 +1,10 @@
+bob,pass456,Bob Smith
+3mor,0507927089Az,omar
+Monkey,0507927089Az,Mon3em
+Ovr_17,0507927089Az,Ahmed
+alice,pass123,Alice Johnson
+Kataki,0507927089Az,Ali
+Biso,0507927089Az,Ahmed H
+diana,pass000,Diana Prince
+AboDa7m,0507927089Az,Abdulrahman Zakaria
+charlie,pass789,Charlie Brown

@@ -1,0 +1,4 @@
+minPlayersPerTeam=1
+maxPlayersPerTeam=4
+questionTimeSeconds=30
+port=5000
