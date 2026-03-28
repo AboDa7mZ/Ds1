@@ -1,12 +1,12 @@
-/**
- * Represents a trivia question with category, difficulty, choices, and correct answer.
- */
+
+
+
 public class Question {
     private String text;
     private String category;
     private String difficulty;
     private String[] choices;
-    private String correctAnswer; // "A", "B", "C", or "D"
+    private String correctAnswer; 
 
     public Question(String text, String category, String difficulty, String[] choices, String correctAnswer) {
         this.text = text;

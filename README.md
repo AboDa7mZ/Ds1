@@ -102,7 +102,10 @@ Press **`-`** at any time to quit the current action.
 ```
 minPlayersPerTeam=2       # Minimum players per team
 maxPlayersPerTeam=4       # Maximum players per team
-questionTimeSeconds=30    # Seconds per question
+questionTimeSeconds=30    # Fallback/default question time
+easyQuestionTimeSeconds=30
+mediumQuestionTimeSeconds=20
+hardQuestionTimeSeconds=15
 port=5000                 # Server port
 ```
 
@@ -126,7 +129,8 @@ What is the capital of France?|Geography|easy|Paris|London|Berlin|Rome|A
 - Timeout (no answer): 0 points
 
 ## Timer Updates
-The server broadcasts remaining time warnings at: 15s, 10s, 5s, 3s, 2s, 1s.
+Timer duration is based on question difficulty (easy/medium/hard from config).
+The server broadcasts remaining time warnings at checkpoint times (for example, 30s, 15s, 10s, 5s, 4s, 3s, 2s, 1s when duration is 30s).
 
 ## Error Handling
 - Invalid/malformed inputs are rejected with appropriate messages
@@ -142,3 +146,6 @@ The server broadcasts remaining time warnings at: 15s, 10s, 5s, 3s, 2s, 1s.
 5. **Concurrent support**: Server uses thread pool to handle multiple simultaneous clients.
 6. **Quit mechanism**: Pressing '-' at any prompt returns to previous menu or exits.
 7. **Case insensitive**: Answers 'a', 'A' are treated the same.
+
+## Submission Note
+For a complete write-up of implementation decisions, assumptions, trade-offs, and submission checklist, see `DECISIONS_AND_ASSUMPTIONS.md`.

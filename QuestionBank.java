@@ -2,9 +2,9 @@ import java.io.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Manages the questions bank - loads from file and provides filtered queries.
- */
+
+
+
 public class QuestionBank {
     private List<Question> questions = new ArrayList<>();
 
@@ -27,11 +27,11 @@ public class QuestionBank {
                     String difficulty = parts[2].trim();
                     String[] choices = { parts[3].trim(), parts[4].trim(), parts[5].trim(), parts[6].trim().split("\\|")[0] };
 
-                    // The correct answer is always "A" in our file format (first choice is correct)
-                    // but we'll parse the last field properly
-                    // Format: question|category|difficulty|choiceA|choiceB|choiceC|choiceD|correctLetter
-                    // We have 7 parts split by |, but actually we need 8
-                    // Let's re-check - we have 7 fields after split which means 8 parts expected
+                    
+                    
+                    
+                    
+                    
                     questions.add(new Question(text, category, difficulty, choices, "A"));
                 } else if (parts.length >= 8) {
                     String text = parts[0].trim();
@@ -44,7 +44,7 @@ public class QuestionBank {
                     System.out.println("[QuestionBank] Skipping malformed line " + lineNum + ": " + line);
                 }
             }
-            // Shuffle choices for each question so the answer isn't always A
+            
             shuffleChoices();
             System.out.println("[QuestionBank] Loaded " + questions.size() + " questions.");
         } catch (IOException e) {
@@ -59,11 +59,11 @@ public class QuestionBank {
             String[] origChoices = orig.getChoices();
             String correctText = origChoices[letterToIndex(orig.getCorrectAnswer())];
 
-            // Create indexed list and shuffle
+            
             List<String> choiceList = new ArrayList<>(Arrays.asList(origChoices));
             Collections.shuffle(choiceList, rand);
 
-            // Find new position of correct answer
+            
             int newIndex = choiceList.indexOf(correctText);
             String newCorrectLetter = indexToLetter(newIndex);
 

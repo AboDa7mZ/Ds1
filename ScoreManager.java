@@ -2,18 +2,18 @@ import java.io.*;
 import java.time.LocalDate;
 import java.util.*;
 
-/**
- * Manages score history for all users.
- * File format: username,gameType,score,date
- */
+
+
+
+
 public class ScoreManager {
     private final String filePath;
-    // username -> list of score records
+    
     private final Map<String, List<ScoreRecord>> scores = new HashMap<>();
 
     public static class ScoreRecord {
         public String username;
-        public String gameType; // "single" or "team"
+        public String gameType; 
         public int score;
         public String date;
 

@@ -3,9 +3,9 @@ import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-/**
- * Main game server - listens for client connections and spawns handler threads.
- */
+
+
+
 public class GameServer {
     private static final List<Player> onlinePlayers = Collections.synchronizedList(new ArrayList<>());
     private static GameConfig config;
@@ -19,29 +19,29 @@ public class GameServer {
         System.out.println("╚══════════════════════════════════════╝");
         System.out.println();
 
-        // Determine data directory (same directory as the server class)
+        
         String dataDir = ".";
         if (args.length > 0) {
             dataDir = args[0];
         }
 
-        // Load configuration
+        
         System.out.println("[Server] Loading configuration...");
         config = new GameConfig(dataDir + File.separator + "config.txt");
 
-        // Load users
+        
         System.out.println("[Server] Loading user database...");
         authManager = new AuthManager(dataDir + File.separator + "users.txt");
 
-        // Load questions
+        
         System.out.println("[Server] Loading questions bank...");
         questionBank = new QuestionBank(dataDir + File.separator + "questions.txt");
 
-        // Load scores
+        
         System.out.println("[Server] Loading score history...");
         scoreManager = new ScoreManager(dataDir + File.separator + "scores.txt");
 
-        // Start server
+        
         int port = config.getPort();
         ExecutorService threadPool = Executors.newCachedThreadPool();
 

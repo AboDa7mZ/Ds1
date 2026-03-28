@@ -1,9 +1,9 @@
 import java.io.*;
 import java.net.Socket;
 
-/**
- * Represents a connected player with their socket, authentication info, and current game score.
- */
+
+
+
 public class Player {
     private String username;
     private String name;
@@ -13,6 +13,8 @@ public class Player {
     private int currentScore;
     private boolean connected;
     private String teamName;
+    private final Object readLock = new Object();
+    private final Object writeLock = new Object();
 
     public Player(Socket socket) throws IOException {
         this.socket = socket;
@@ -38,13 +40,40 @@ public class Player {
     public void setTeamName(String teamName) { this.teamName = teamName; }
 
     public void sendMessage(String message) {
-        if (connected && out != null) {
-            out.println(message);
+        synchronized (writeLock) {
+            if (connected && out != null) {
+                out.println(message);
+            }
         }
     }
 
     public String readMessage() throws IOException {
-        return in.readLine();
+        synchronized (readLock) {
+            return in.readLine();
+        }
+    }
+
+    
+
+
+
+    public int drainPendingMessages() {
+        synchronized (readLock) {
+            int drained = 0;
+            if (!connected || in == null) {
+                return drained;
+            }
+
+            try {
+                while (in.ready()) {
+                    in.readLine();
+                    drained++;
+                }
+            } catch (IOException e) {
+                connected = false;
+            }
+            return drained;
+        }
     }
 
     public void close() {
@@ -54,7 +83,7 @@ public class Player {
             if (out != null) out.close();
             if (socket != null && !socket.isClosed()) socket.close();
         } catch (IOException e) {
-            // Ignore close errors
+            
         }
     }
 }

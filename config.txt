@@ -1,4 +1,7 @@
 minPlayersPerTeam=1
 maxPlayersPerTeam=4
 questionTimeSeconds=30
+easyQuestionTimeSeconds=30
+mediumQuestionTimeSeconds=20
+hardQuestionTimeSeconds=15
 port=5000

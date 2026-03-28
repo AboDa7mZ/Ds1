@@ -2,10 +2,10 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Handles a single client connection - authentication, menu, and game flow.
- * Each client gets its own thread via this handler.
- */
+
+
+
+
 public class ClientHandler implements Runnable {
     private final Player player;
     private final AuthManager authManager;
@@ -13,12 +13,12 @@ public class ClientHandler implements Runnable {
     private final ScoreManager scoreManager;
     private final GameConfig config;
 
-    // Shared state across all handlers for team matchmaking
+    
     private static final Map<String, TeamLobby> teamLobbies = new ConcurrentHashMap<>();
 
-    /**
-     * Represents a team lobby waiting for an opponent team.
-     */
+    
+
+
     public static class TeamLobby {
         public String teamName;
         public List<Player> players;
@@ -28,11 +28,11 @@ public class ClientHandler implements Runnable {
         public String creatorUsername;
         public volatile boolean ready = false;
         public volatile String opponentTeamName = null;
-        public volatile boolean isHost = false; // only the matching team hosts the game
+        public volatile boolean isHost = false; 
 
         public TeamLobby(String teamName, List<Player> players, String creatorUsername) {
             this.teamName = teamName;
-            this.players = players;
+            this.players = Collections.synchronizedList(new ArrayList<>(players));
             this.creatorUsername = creatorUsername;
         }
     }
@@ -53,7 +53,7 @@ public class ClientHandler implements Runnable {
             player.sendMessage("║   WELCOME TO MULTIPLAYER TRIVIA!     ║");
             player.sendMessage("╚══════════════════════════════════════╝");
 
-            // Authentication loop
+            
             if (!authenticate()) {
                 player.close();
                 return;
@@ -61,7 +61,7 @@ public class ClientHandler implements Runnable {
 
             player.sendMessage("\nWelcome, " + player.getName() + "! (" + player.getUsername() + ")");
 
-            // Main menu loop
+            
             boolean running = true;
             while (running && player.isConnected()) {
                 showMainMenu();
@@ -99,10 +99,63 @@ public class ClientHandler implements Runnable {
             e.printStackTrace();
         } finally {
             player.setConnected(false);
+            cleanupPlayerFromTeamLobbies();
             player.close();
             GameServer.removePlayer(player);
             System.out.println("[Server] Client handler ended for: " + (player.getUsername() != null ? player.getUsername() : "unknown"));
         }
+    }
+
+    private void cleanupPlayerFromTeamLobbies() {
+        synchronized (teamLobbies) {
+            List<String> toRemove = new ArrayList<>();
+            for (Map.Entry<String, TeamLobby> entry : teamLobbies.entrySet()) {
+                TeamLobby lobby = entry.getValue();
+                if (!lobby.players.contains(player)) {
+                    continue;
+                }
+
+                boolean gameInProgress = lobby.ready && lobby.opponentTeamName != null;
+                if (gameInProgress) {
+                    for (Player member : new ArrayList<>(lobby.players)) {
+                        if (member != player) {
+                            member.sendMessage("[Team] " + player.getUsername() + " disconnected during the game.");
+                        }
+                    }
+                    continue;
+                }
+
+                lobby.players.remove(player);
+
+                for (Player member : new ArrayList<>(lobby.players)) {
+                    member.sendMessage("[Team] " + player.getUsername() + " disconnected.");
+                }
+
+                if (lobby.players.isEmpty()) {
+                    toRemove.add(entry.getKey());
+                    continue;
+                }
+
+                if (player.getUsername() != null && player.getUsername().equals(lobby.creatorUsername) && !lobby.ready) {
+                    Player newCreator = lobby.players.get(0);
+                    lobby.creatorUsername = newCreator.getUsername();
+                    for (Player member : new ArrayList<>(lobby.players)) {
+                        member.sendMessage("[Team] New creator: " + lobby.creatorUsername);
+                    }
+                }
+
+                if (!lobby.ready && lobby.players.size() < config.getMinPlayersPerTeam()) {
+                    for (Player member : new ArrayList<>(lobby.players)) {
+                        member.sendMessage("[Team] Need at least " + config.getMinPlayersPerTeam() + " players before ready.");
+                    }
+                }
+            }
+
+            for (String teamName : toRemove) {
+                teamLobbies.remove(teamName);
+            }
+        }
+        player.setTeamName(null);
     }
 
     private boolean authenticate() throws IOException {
@@ -120,7 +173,7 @@ public class ClientHandler implements Runnable {
             if (choice.equals("-")) return false;
 
             if (choice.equals("1")) {
-                // Login
+                
                 player.sendMessage("Enter username: ");
                 String username = player.readMessage();
                 if (username == null || username.trim().equals("-")) return false;
@@ -133,7 +186,7 @@ public class ClientHandler implements Runnable {
 
                 String error = authManager.login(username, password);
                 if (error == null) {
-                    // Check if user is already logged in
+                    
                     if (GameServer.isPlayerOnline(username)) {
                         player.sendMessage("[Error] This user is already logged in from another session.");
                         continue;
@@ -147,7 +200,7 @@ public class ClientHandler implements Runnable {
                     player.sendMessage(error);
                 }
             } else if (choice.equals("2")) {
-                // Register
+                
                 player.sendMessage("Enter your full name: ");
                 String name = player.readMessage();
                 if (name == null || name.trim().equals("-")) return false;
@@ -193,20 +246,20 @@ public class ClientHandler implements Runnable {
         player.sendMessage("Enter choice (or '-' to quit): ");
     }
 
-    // ==================== SINGLE PLAYER ====================
+    
 
     private void playSinglePlayer() throws IOException {
         player.sendMessage("\n--- Single Player Setup ---");
 
-        // Choose category
+        
         String category = chooseCategory();
         if (category == null) return;
 
-        // Choose difficulty
+        
         String difficulty = chooseDifficulty();
         if (difficulty == null) return;
 
-        // Choose number of questions
+        
         int available = questionBank.getAvailableCount(category, difficulty);
         if (available == 0) {
             player.sendMessage("[Error] No questions available for this category/difficulty combination.");
@@ -230,11 +283,11 @@ public class ClientHandler implements Runnable {
         }
 
         List<Question> questions = questionBank.getQuestions(category, difficulty, numQuestions);
-        GameSession session = new GameSession(player, questions, config.getQuestionTimeSeconds(), scoreManager);
+        GameSession session = new GameSession(player, questions, config, scoreManager);
         session.start();
     }
 
-    // ==================== MULTIPLAYER ====================
+    
 
     private void playMultiplayer() throws IOException {
         player.sendMessage("\n--- Multiplayer (Team vs Team) ---");
@@ -284,11 +337,11 @@ public class ClientHandler implements Runnable {
         player.sendMessage("[Team] Current team size: 1/" + config.getMaxPlayersPerTeam());
         player.sendMessage("[Team] Type 'ready' when your team is ready, or '-' to disband.");
 
-        // Wait for team to fill and creator to say ready
+        
         while (player.isConnected()) {
             String input = player.readMessage();
             if (input == null || input.trim().equals("-")) {
-                // Disband team
+                
                 teamLobbies.remove(teamName);
                 for (Player p : lobby.players) {
                     if (p != player) {
@@ -307,7 +360,7 @@ public class ClientHandler implements Runnable {
                     continue;
                 }
 
-                // Setup game parameters
+                
                 String category = chooseCategory();
                 if (category == null) { continue; }
                 lobby.category = category;
@@ -339,7 +392,7 @@ public class ClientHandler implements Runnable {
                 lobby.ready = true;
                 player.sendMessage("[Team] Team '" + teamName + "' is ready! Waiting for opponent team...");
 
-                // Notify team members
+                
                 for (Player p : lobby.players) {
                     if (p != player) {
                         p.sendMessage("[Team] Your team is now ready! Category: " + category + ", Difficulty: " + difficulty + ", Questions: " + lobby.numQuestions);
@@ -347,12 +400,12 @@ public class ClientHandler implements Runnable {
                     }
                 }
 
-                // Wait for an opponent team to challenge
+                
                 waitForOpponent(lobby);
                 return;
             }
 
-            // Show current status
+            
             player.sendMessage("[Team] Current members (" + lobby.players.size() + "/" + config.getMaxPlayersPerTeam() + "): ");
             for (Player p : lobby.players) {
                 player.sendMessage("  - " + p.getUsername());
@@ -363,10 +416,10 @@ public class ClientHandler implements Runnable {
 
     private void waitForOpponent(TeamLobby lobby) throws IOException {
         long startWait = System.currentTimeMillis();
-        long maxWait = 300000; // 5 minutes max wait
+        long maxWait = 300000; 
 
         while (player.isConnected() && (System.currentTimeMillis() - startWait) < maxWait) {
-            // Auto-match with synchronization to prevent both teams starting the game
+            
             if (lobby.opponentTeamName == null) {
                 synchronized (teamLobbies) {
                     for (Map.Entry<String, TeamLobby> entry : teamLobbies.entrySet()) {
@@ -375,7 +428,7 @@ public class ClientHandler implements Runnable {
                                 && other.players.size() == lobby.players.size()) {
                             lobby.opponentTeamName = other.teamName;
                             other.opponentTeamName = lobby.teamName;
-                            lobby.isHost = true; // only this team runs the game
+                            lobby.isHost = true; 
                             break;
                         }
                     }
@@ -384,13 +437,13 @@ public class ClientHandler implements Runnable {
 
             if (lobby.opponentTeamName != null) {
                 if (lobby.isHost) {
-                    // This team hosts the game
-                    // Wait for member threads to stop their socket reads
+                    
+                    
                     try { Thread.sleep(4000); } catch (InterruptedException e) {}
 
                     TeamLobby opponentLobby = teamLobbies.get(lobby.opponentTeamName);
                     if (opponentLobby != null) {
-                        // Notify all players
+                        
                         for (Player p : lobby.players)
                             p.sendMessage("[Team] Opponent found: " + opponentLobby.teamName + "! Game starting...");
                         for (Player p : opponentLobby.players)
@@ -400,11 +453,11 @@ public class ClientHandler implements Runnable {
                         TeamGameSession gameSession = new TeamGameSession(
                                 lobby.teamName, lobby.players,
                                 opponentLobby.teamName, opponentLobby.players,
-                                questions, config.getQuestionTimeSeconds(), scoreManager
+                            questions, config, scoreManager
                         );
                         gameSession.start();
 
-                        // Cleanup
+                        
                         teamLobbies.remove(lobby.teamName);
                         teamLobbies.remove(opponentLobby.teamName);
                         for (Player p : lobby.players) p.setTeamName(null);
@@ -412,7 +465,7 @@ public class ClientHandler implements Runnable {
                         return;
                     }
                 } else {
-                    // Non-host: just wait for the game to finish (host handles everything)
+                    
                     player.sendMessage("[Team] Matched with opponent! Waiting for game to start...");
                     while (teamLobbies.containsKey(lobby.teamName) && player.isConnected()) {
                         try { Thread.sleep(500); } catch (InterruptedException e) { break; }
@@ -446,7 +499,7 @@ public class ClientHandler implements Runnable {
     }
 
     private void joinTeam() throws IOException {
-        // Show available teams
+        
         List<String> availableTeams = new ArrayList<>();
         for (Map.Entry<String, TeamLobby> entry : teamLobbies.entrySet()) {
             TeamLobby lobby = entry.getValue();
@@ -488,11 +541,11 @@ public class ClientHandler implements Runnable {
             return;
         }
 
-        // Join the team
+        
         lobby.players.add(player);
         player.setTeamName(teamName);
 
-        // Notify existing team members
+        
         for (Player p : lobby.players) {
             if (p != player) {
                 p.sendMessage("[Team] " + player.getUsername() + " joined the team! (" + lobby.players.size() + "/" + config.getMaxPlayersPerTeam() + ")");
@@ -502,27 +555,27 @@ public class ClientHandler implements Runnable {
         player.sendMessage("[Team] You joined team '" + teamName + "'! (" + lobby.players.size() + "/" + config.getMaxPlayersPerTeam() + ")");
         player.sendMessage("[Team] Waiting for the team creator to start the game...");
 
-        // Wait here until the game starts or the team is disbanded
+        
         waitAsTeamMember(teamName);
     }
 
     private void waitAsTeamMember(String teamName) throws IOException {
         long startWait = System.currentTimeMillis();
-        long maxWait = 600000; // 10 minutes
+        long maxWait = 600000; 
 
         while (player.isConnected() && (System.currentTimeMillis() - startWait) < maxWait) {
             TeamLobby lobby = teamLobbies.get(teamName);
             if (lobby == null) {
-                // Team was disbanded or game ended
+                
                 player.setTeamName(null);
                 return;
             }
 
-            // If the game has started (opponentTeamName set and lobby ready), just wait
-            // The game session will communicate with this player directly
+            
+            
             if (lobby.ready && lobby.opponentTeamName != null) {
-                // Game is being managed by the creator's thread
-                // Wait until team is removed from lobbies (game finished)
+                
+                
                 while (teamLobbies.containsKey(teamName) && player.isConnected()) {
                     try { Thread.sleep(1000); } catch (InterruptedException e) { break; }
                 }
@@ -535,7 +588,7 @@ public class ClientHandler implements Runnable {
                 String input = player.readMessage();
                 player.getSocket().setSoTimeout(0);
                 if (input != null && input.trim().equals("-")) {
-                    // Leave team
+                    
                     if (lobby != null) {
                         lobby.players.remove(player);
                         for (Player p : lobby.players) {
@@ -569,12 +622,12 @@ public class ClientHandler implements Runnable {
                     " players - " + status + " - Creator: " + lobby.creatorUsername);
 
             if (lobby.ready) {
-                // Show challenge option
+                
                 player.sendMessage("    Category: " + lobby.category + " | Difficulty: " + lobby.difficulty + " | Questions: " + lobby.numQuestions);
             }
         }
 
-        // Option to challenge a ready team
+        
         boolean hasReadyTeams = teamLobbies.values().stream().anyMatch(l -> l.ready && l.opponentTeamName == null);
         if (hasReadyTeams && player.getTeamName() != null) {
             TeamLobby myTeam = teamLobbies.get(player.getTeamName());
@@ -587,7 +640,7 @@ public class ClientHandler implements Runnable {
                         challengeTeam(myTeam, target.trim());
                     }
                 } catch (IOException e) {
-                    // Ignore
+                    
                 }
             }
         }
@@ -613,10 +666,10 @@ public class ClientHandler implements Runnable {
             return;
         }
 
-        // Match the teams
+        
         myTeam.opponentTeamName = opponentName;
         opponent.opponentTeamName = myTeam.teamName;
-        // Use opponent's game settings
+        
         myTeam.category = opponent.category;
         myTeam.difficulty = opponent.difficulty;
         myTeam.numQuestions = opponent.numQuestions;
@@ -625,7 +678,7 @@ public class ClientHandler implements Runnable {
         player.sendMessage("[Team] Challenge sent! The game will start shortly.");
     }
 
-    // ==================== HELPERS ====================
+    
 
     private String chooseCategory() throws IOException {
         List<String> categories = questionBank.getCategories();
@@ -647,7 +700,7 @@ public class ClientHandler implements Runnable {
                 return "mixed";
             }
         } catch (NumberFormatException e) {
-            // Try matching by name
+            
             for (String cat : categories) {
                 if (cat.equalsIgnoreCase(input.trim())) return cat;
             }

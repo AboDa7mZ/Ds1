@@ -2,10 +2,10 @@ import java.io.*;
 import java.net.*;
 import java.util.Scanner;
 
-/**
- * Game client - connects to the trivia server and handles user I/O.
- * Runs two threads: one for reading server messages, one for reading user input.
- */
+
+
+
+
 public class GameClient {
     private static volatile boolean running = true;
 
@@ -13,7 +13,7 @@ public class GameClient {
         String host = "localhost";
         int port = 5000;
 
-        // Allow command-line override
+        
         if (args.length >= 1) host = args[0];
         if (args.length >= 2) {
             try {
@@ -32,7 +32,7 @@ public class GameClient {
             PrintWriter serverOut = new PrintWriter(socket.getOutputStream(), true);
             Scanner userInput = new Scanner(System.in);
 
-            // Thread to read and display server messages
+            
             Thread readerThread = new Thread(() -> {
                 try {
                     String line;
@@ -50,7 +50,7 @@ public class GameClient {
             readerThread.setDaemon(true);
             readerThread.start();
 
-            // Main thread reads user input and sends to server
+            
             try {
                 while (running) {
                     if (userInput.hasNextLine()) {
@@ -58,9 +58,9 @@ public class GameClient {
                         if (!running) break;
                         serverOut.println(input);
 
-                        // If user types quit command
+                        
                         if (input.trim().equals("-")) {
-                            // Give server a moment to respond
+                            
                             Thread.sleep(500);
                         }
                     } else {

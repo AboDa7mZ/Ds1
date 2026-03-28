@@ -1,13 +1,13 @@
 import java.io.*;
 import java.util.*;
 
-/**
- * Manages user authentication - login and registration.
- * Stores user data in users.txt with format: username,password,name
- */
+
+
+
+
 public class AuthManager {
     private final String filePath;
-    // Map of username -> [password, name]
+    
     private final Map<String, String[]> users = new HashMap<>();
 
     public AuthManager(String filePath) {
@@ -33,10 +33,10 @@ public class AuthManager {
         }
     }
 
-    /**
-     * Attempts to login a user.
-     * @return null on success, or error message string
-     */
+    
+
+
+
     public synchronized String login(String username, String password) {
         if (!users.containsKey(username)) {
             return "404 ERROR: Username '" + username + "' not found. Please register first.";
@@ -45,21 +45,21 @@ public class AuthManager {
         if (!data[0].equals(password)) {
             return "401 ERROR: Unauthorized - incorrect password.";
         }
-        return null; // success
+        return null; 
     }
 
-    /**
-     * Gets the display name for a user.
-     */
+    
+
+
     public synchronized String getName(String username) {
         String[] data = users.get(username);
         return data != null ? data[1] : username;
     }
 
-    /**
-     * Attempts to register a new user.
-     * @return null on success, or error message string
-     */
+    
+
+
+
     public synchronized String register(String name, String username, String password) {
         if (username == null || username.trim().isEmpty()) {
             return "ERROR: Username cannot be empty.";
@@ -75,7 +75,7 @@ public class AuthManager {
         }
         users.put(username, new String[]{password, name});
         saveUsers();
-        return null; // success
+        return null; 
     }
 
     private synchronized void saveUsers() {
